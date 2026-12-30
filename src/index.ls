@@ -8,10 +8,18 @@ qrcoder = (o={}) ->
 qrcoder.svg = (o = {}) -> qrcoder.make o
 qrcoder.make = (o = {}) ->
   text = if typeof(o) == \string => o else o.text or ''
-  level = if o.level? => o.level else QRErrorCorrectLevel.H
-  obj = new QRCodeModel(_getTypeNumber(text, level), level)
-  obj.addData text
-  obj.make!
+  level = if o.level? => o.level else if o.correct-level? => o.correct-level else QRErrorCorrectLevel.H
+  # _getTypeNumber 估的版本在某些長度會不夠 ( code length overflow ), 往上加版本重試
+  tn = _getTypeNumber(text, level)
+  while true
+    obj = new QRCodeModel(tn, level)
+    obj.addData text
+    try
+      obj.make!
+      break
+    catch e
+      if tn >= 40 or !/overflow/.test(e.message) => throw e
+      tn++
   count = (obj.get-module-count! or 1)
   list = []
   size = o.size or 256
@@ -47,7 +55,8 @@ qrcoder.make = (o = {}) ->
   return svg
 
 qrcoder.prototype = Object.create(Object.prototype) <<<
-  make: (o={}) -> qrcoder.make (if typeof(o) == \string => {text: o} else o) <<< (@_o)
+  # 呼叫時的選項優先於建構時的選項
+  make: (o={}) -> qrcoder.make ({} <<< @_o) <<< (if typeof(o) == \string => {text: o} else o)
   svg: (o={}) -> @make o
 
 if module? => module.exports = qrcoder

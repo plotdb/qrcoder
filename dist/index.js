@@ -204,17 +204,31 @@ qrcoder.svg = function(o){
   return qrcoder.make(o);
 };
 qrcoder.make = function(o){
-  var text, level, obj, count, list, size, dim, _, padding, round, delta, i$, y, j$, x, dark, px, ref$, py, _d, fill, color, _fc, svg;
+  var text, level, tn, obj, e, count, list, size, dim, _, padding, round, delta, i$, y, j$, x, dark, px, ref$, py, _d, fill, color, _fc, svg;
   o == null && (o = {});
   text = typeof o === 'string'
     ? o
     : o.text || '';
   level = o.level != null
     ? o.level
-    : QRErrorCorrectLevel.H;
-  obj = new QRCodeModel(_getTypeNumber(text, level), level);
-  obj.addData(text);
-  obj.make();
+    : o.correctLevel != null
+      ? o.correctLevel
+      : QRErrorCorrectLevel.H;
+  tn = _getTypeNumber(text, level);
+  for (;;) {
+    obj = new QRCodeModel(tn, level);
+    obj.addData(text);
+    try {
+      obj.make();
+      break;
+    } catch (e$) {
+      e = e$;
+      if (tn >= 40 || !/overflow/.test(e.message)) {
+        throw e;
+      }
+      tn++;
+    }
+  }
   count = obj.getModuleCount() || 1;
   list = [];
   size = o.size || 256;
@@ -259,9 +273,9 @@ qrcoder.make = function(o){
 };
 qrcoder.prototype = (ref$ = Object.create(Object.prototype), ref$.make = function(o){
   o == null && (o = {});
-  return qrcoder.make(import$(typeof o === 'string' ? {
+  return qrcoder.make(import$(import$({}, this._o), typeof o === 'string' ? {
     text: o
-  } : o, this._o));
+  } : o));
 }, ref$.svg = function(o){
   o == null && (o = {});
   return this.make(o);
